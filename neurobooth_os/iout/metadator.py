@@ -101,6 +101,23 @@ def str_fileid_to_eval(
     return task_func
 
 
+def _environment_option(environment: str) -> str:
+    """Build the connection option that tells the database which site is connected.
+
+    The ``environment`` column of the log tables gets its default from this setting
+    (see ``sql/migration/copy_session_to_merrimac_mod_1_v0.96.0.sql``).
+
+    Args:
+        environment: The ``environment`` value from the neurobooth config.
+
+    Returns:
+        A value for libpq's ``options`` parameter, in which backslashes and spaces
+        have to be escaped.
+    """
+    escaped = environment.replace("\\", "\\\\").replace(" ", "\\ ")
+    return f"-c neurobooth.environment={escaped}"
+
+
 def get_database_connection(
     database: Optional[str] = None,
     connect_timeout: Optional[int] = None,
@@ -141,6 +158,7 @@ def get_database_connection(
         password=database_info.password.get_secret_value(),
         host=host,
         port=port,
+        options=_environment_option(cfg.neurobooth_config.environment),
     )
     if connect_timeout is not None:
         # Bound the TCP connect so an unreachable DB can't block the caller for

@@ -21,9 +21,19 @@ A release that isn't ready for production deployment should be flagged in GitHub
 Development is performed on feature branches as usual. When complete, feature branches are merged into master. Frequent merges of small branches simplifies coordination between developers and makes it easier to review code. The rest of the process is as follows:
 
 1. Create a candidate release in GitHub against master HEAD, ensuring that it is marked as "pre-release". This tags the code in the release to the current state in the git history. Do **not** edit `current_config.py` first — deploy will stamp it.
-2. Deploy the candidate release into staging and complete testing.
+2. Deploy the candidate release into staging, including its [database changes](#database-changes), and complete testing.
 3. Publish the release in GitHub (remove the "pre-release" flag).
-4. Deploy the published release into production environment(s). 
+4. Deploy the published release into production environment(s), including its [database changes](#database-changes).
+
+### Database changes
+
+Changes to the database tables are kept as SQL files in `sql/migration`. The version at the end of a file's name is the release that needs it. When deploying a release, run every file that is newer than the release being replaced, oldest first, in that site's database. Do this at every site, even if the site doesn't use the feature the file was written for, so that the tables stay the same everywhere. The comments at the top of each file say whether it has to be run before the code is deployed.
+
+To run a file in pgAdmin, right-click the site's database, choose **Query Tool**, open the file and press F5.
+
+A database built from a schema-only dump has only the changes that were made before the dump. After building it, run every file in `sql/migration` that is newer than the dump.
+
+### Deploying the code
 
 Checking out and deploying releases:
 
